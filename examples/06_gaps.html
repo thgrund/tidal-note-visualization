@@ -1,0 +1,150 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>VexFlow Manual Notes</title>
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+  <style>
+    canvas { border: 1px solid #ccc; }
+    button { margin-top: 6px; margin-right: 4px; }
+  </style>
+</head>
+<body>
+<canvas id="vf-canvas" width="700" height="150"></canvas>
+<div>
+  <button id="add-c#4-16">Add C#4 16th</button>
+  <button id="add-c5-8">Add C5 8th</button>
+  <button id="add-d5-q">Add D5 Quarter</button>
+  <button id="clear">Clear</button>
+</div>
+
+<script>
+const VF = Vex.Flow;
+const canvas = document.getElementById('vf-canvas');
+const renderer = new VF.Renderer(canvas, VF.Renderer.Backends.CANVAS);
+const ctx = renderer.getContext();
+
+const staveX = 10, staveY = 20, staveWidth = 660;
+const stave = new VF.Stave(staveX, staveY, staveWidth);
+stave.addClef('treble').addTimeSignature('4/4');
+stave.setContext(ctx).draw();
+
+const WHOLE = 4096;
+let notes = [];
+let beams = [];
+let currentTicks = 0;
+
+// Convert duration string to VexFlow ticks
+function durationToVexTicks(duration) {
+  const base = { 'w': 1, 'h': 0.5, 'q': 0.25, '8': 0.125, '16': 0.0625 };
+  return base[duration] * WHOLE;
+}
+
+// Add a note with manual X position
+function addNote(noteOrKeys, duration) {
+  let noteObj;
+
+  if (noteOrKeys instanceof VF.StaveNote) {
+    // Already a StaveNote (from midiToVexFlowNote)
+    noteObj = noteOrKeys;
+  } else {
+    // Old behavior: keys array + duration
+    noteObj = new VF.StaveNote({ keys: noteOrKeys, duration });
+  }
+
+  const ticks = durationToVexTicks(noteObj.getDuration());
+  const x = stave.getNoteStartX() + (currentTicks / (4 * WHOLE)) * staveWidth * 3.5 + 30;
+  noteObj.xManual = x;
+
+  notes.push({ note: noteObj, ticks });
+  currentTicks += ticks;
+
+  updateBeams();
+  redraw();
+}
+
+// Update beams manually
+function updateBeams() {
+  beams.length = 0;
+  let group = [];
+  let accTicks = 0; // accumulated ticks in quarter-note units
+
+  notes.forEach(n => {
+    const note = n.note;
+    const dur = note.getDuration();
+    const ticks = durationToVexTicks(dur) / WHOLE; // normalize to whole=1
+
+    if (dur.includes('8') || dur.includes('16')) {
+      group.push(note);
+      accTicks += ticks;
+
+      // Split beams at quarter-note boundaries
+      if (accTicks >= 0.25) { // 0.25 = 1/4 note for 4/4 bar
+        if (group.length > 1) beams.push(new VF.Beam(group));
+        group = [];
+        accTicks = 0;
+      }
+    } else {
+      // For longer notes, end the current beam
+      if (group.length > 1) beams.push(new VF.Beam(group));
+      group = [];
+      accTicks = 0;
+    }
+  });
+
+  // Add any remaining group
+  if (group.length > 1) beams.push(new VF.Beam(group));
+}
+
+// Draw everything manually
+function redraw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  stave.setContext(ctx).draw();
+
+  notes.forEach(n => {
+    const note = n.note;
+    note.setStave(stave);
+    note.setContext(ctx);
+
+    // Force formatting for modifiers
+    const tickContext = new VF.TickContext();
+    tickContext.addTickable(note).preFormat();
+
+    // Override X position
+    note.getAbsoluteX = () => note.xManual;
+    note.draw();
+  });
+
+  beams.forEach(b => b.setContext(ctx).draw());
+}
+
+function midiToVexFlowNote(midi, duration="q") {
+  const noteNames = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
+  const noteIndex = midi % 12;
+  const octave = Math.floor(midi / 12) - 1;
+  const noteName = noteNames[noteIndex];
+  const vfNote = new VF.StaveNote({ keys: [`${noteName}/${octave}`], duration });
+
+  // Automatically add accidental if needed
+  if (noteName.includes("#")) vfNote.addModifier(new VF.Accidental("#"), 0);
+  if (noteName.includes("b")) vfNote.addModifier(new VF.Accidental("b"), 0);
+
+  return vfNote;
+}
+
+
+// Buttons
+document.getElementById('add-c#4-16').onclick = () => addNote(midiToVexFlowNote(59, '16'));
+document.getElementById('add-c5-8').onclick = () => addNote(midiToVexFlowNote(61, '8'));
+document.getElementById('add-d5-q').onclick = () => addNote(['D/5'], 'q');
+document.getElementById('clear').onclick = () => {
+  notes = [];
+  beams = [];
+  currentTicks = 0;
+  redraw();
+};
+
+redraw();
+</script>
+</body>
+</html>

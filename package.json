@@ -1,0 +1,35 @@
+{
+  "name": "tidal-note-visualization",
+  "version": "0.0.1",
+  "description": "Displays TidalCycles pattern in standard music notation",
+  "main": "index.js",
+  "directories": {
+    "example": "examples"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thgrund/tidal-note-visualization.git"
+  },
+  "keywords": [
+    "music",
+    "visualization",
+    "tidalcycles"
+  ],
+  "author": "Thomas Grund",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/thgrund/tidal-note-visualization/issues"
+  },
+  "homepage": "https://github.com/thgrund/tidal-note-visualization#readme",
+  "dependencies": {
+    "osc-min": "^2.1.2",
+    "vexflow": "^5.0.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "serve": "^14.2.5"
+  }
+}

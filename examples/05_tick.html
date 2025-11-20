@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>VexFlow stepwise notes with proper beams</title>
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+  <style>
+    canvas { border: 1px solid #ccc; }
+    button { margin-top: 6px; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <canvas id="vf-canvas" width="700" height="150"></canvas>
+  <div>
+    <button id="add-c4-16">Add C4 16th</button>
+    <button id="add-c5-8">Add C4 8th</button>
+    <button id="add-d5-q">Add D4 Quarter</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <script>
+    const VF = Vex.Flow;
+    const canvas = document.getElementById('vf-canvas');
+    const renderer = new VF.Renderer(canvas, VF.Renderer.Backends.CANVAS);
+    const ctx = renderer.getContext();
+
+    const staveX = 10, staveY = 20, staveWidth = 660;
+    const stave = new VF.Stave(staveX, staveY, staveWidth);
+    stave.addClef('treble').addTimeSignature('4/4');
+    stave.setContext(ctx).draw();
+
+    // Global state
+    const notes = [];
+    const beams = [];
+
+    // Convert duration string to ticks
+    function durationToTicks(duration) {
+      const base = { 'w': 4, 'h': 2, 'q': 1, '8': 0.5, '16': 0.25 };
+      if (duration.endsWith('d')) {
+        return base[duration.slice(0, -1)] * 1.5;
+      }
+      return base[duration];
+    }
+
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stave.setContext(ctx).draw();
+
+      const startX = stave.getNoteStartX();
+      VF.Formatter.SimpleFormat(notes, startX);
+
+      // draw notes
+      notes.forEach(note => note.setContext(ctx).setStave(stave).draw());
+
+      // draw beams
+      beams.forEach(beam => beam.setContext(ctx).draw());
+    }
+
+    function updateBeams() {
+      beams.length = 0;
+
+      let group = [];
+      let accTicks = 0;
+
+      notes.forEach(note => {
+        const dur = note.getDuration();
+        const ticks = durationToTicks(dur);
+
+        if (dur.includes('8') || dur.includes('16')) {
+          group.push(note);
+          accTicks += ticks;
+
+          // Split beam at quarter-note boundaries
+          if (accTicks >= 1) { // one quarter note passed
+            if (group.length > 1) beams.push(new VF.Beam(group));
+            group = [];
+            accTicks = 0;
+          }
+        } else {
+          // if current note is longer than 8th/16th, end previous beam
+          if (group.length > 1) beams.push(new VF.Beam(group));
+          group = [];
+          accTicks = 0;
+        }
+      });
+
+      if (group.length > 1) beams.push(new VF.Beam(group));
+    }
+
+    function addNote(keys, duration) {
+      const note = new VF.StaveNote({ keys, duration });
+      notes.push(note);
+
+      updateBeams();
+      redraw();
+    }
+
+    function dotted(note) {
+      Dot.buildAndAttach([note]);
+      return note;
+    }
+
+    // Buttons
+    document.getElementById('add-c4-16').onclick = () => addNote(['c/4'], '16');
+    document.getElementById('add-c5-8').onclick = () => addNote(['c/5'], '8');
+    document.getElementById('add-d5-q').onclick = () => addNote(['d/5'], 'q');
+    document.getElementById('clear').onclick = () => {
+      notes.length = 0;
+      beams.length = 0;
+      redraw();
+    };
+
+    redraw();
+  </script>
+</body>
+</html>
+

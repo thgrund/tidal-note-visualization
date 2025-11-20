@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>VexFlow stepwise notes</title>
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+  <style>
+    canvas { border: 1px solid #ccc; }
+    button { margin-top: 6px; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <canvas id="vf-canvas" width="700" height="150"></canvas>
+  <div>
+    <button id="add-c4-8">Add C4 8th</button>
+    <button id="add-d4-q">Add D4 Quarter</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <script>
+    const VF = Vex.Flow;
+    const canvas = document.getElementById('vf-canvas');
+    const renderer = new VF.Renderer(canvas, VF.Renderer.Backends.CANVAS);
+    const ctx = renderer.getContext();
+
+    const staveX = 10, staveY = 20, staveWidth = 660;
+    const stave = new VF.Stave(staveX, staveY, staveWidth);
+    stave.addClef('treble').addTimeSignature('4/4');
+    stave.setContext(ctx).draw();
+
+    // store notes globally
+    const notes = [];
+
+    // function to rebuild a voice
+    function buildVoice() {
+      const voice = new VF.Voice({ num_beats: 4, beat_value: 4 });
+      voice.setStrict(false); // allow incomplete bars
+      voice.addTickables(notes);
+      return voice;
+    }
+
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stave.setContext(ctx).draw();
+
+      const voice = buildVoice();
+      const formatter = new VF.Formatter();
+      formatter.joinVoices([voice]).format([voice], staveWidth - 40);
+      voice.draw(ctx, stave);
+    }
+
+    function addNote(keys, duration) {
+      const note = new VF.StaveNote({ keys, duration });
+      notes.push(note);
+
+     const startX = stave.getNoteStartX();
+     Vex.Flow.Formatter.SimpleFormat(notes, startX);
+     
+     // draw: notes already have tick contexts & X set by SimpleFormat
+     notes.forEach(note => {
+       note.setContext(ctx).setStave(stave).draw();
+     });
+
+      //redraw();
+    }
+
+    // Buttons
+    document.getElementById('add-c4-8').onclick = () => addNote(['c/4'], '16');
+    document.getElementById('add-d4-q').onclick = () => addNote(['c/5'], 'q');
+    document.getElementById('clear').onclick = () => {
+      notes.length = 0;
+      redraw();
+    };
+
+    redraw(); // initial draw
+  </script>
+</body>
+</html>
+

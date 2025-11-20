@@ -1,0 +1,27 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>VexFlow Manual Notes</title>
+  <style>
+    body {background: #15191e;}
+    canvas { border: 1px solid #ccc; background: #15191e; margin-top: 40px; }
+  </style>
+</head>
+<body>
+<canvas id="vf-canvas" width="700" height="150"></canvas>
+<canvas id="vf-canvas2" width="700" height="150"></canvas>
+    <button id="clear">Clear</button>
+ <script type="importmap">
+  {
+    "imports": {
+      "vexflow": "./node_modules/vexflow/build/esm/entry/vexflow.js",
+      "osc-min": "./node_modules/osc-min/dist/index.js"
+    }
+  }
+  </script>
+  <script type="module" src="./src/createScores.js"></script>
+</body>
+</html>
+
