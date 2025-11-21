@@ -1,4 +1,8 @@
-This is a proof of concept to visualize TidalCycles events to music standard notation with vexflow:
+> [!WARNING]  
+> Be cautious! This is currently just a proof of concept
+
+This project allows to visualize TidalCycles events to music standard notation with vexflow.
+
 ![Editor](./assets/img/demo.gif)
 
 This is only useful, when you wanna create music, that is representable in music standard notation.
